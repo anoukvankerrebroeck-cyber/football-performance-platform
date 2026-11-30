@@ -197,10 +197,10 @@ function dashboard(){
     const d=new Date(base);d.setDate(base.getDate()+i);
     const key=dateKey(d),p=getDayPlan(dashboardTeam,key),code=dayCode(d),tagClass=dayTagClass(dashboardTeam,key);
     const gymParts=[p.gymType,p.gymTiming,p.gymDuration?(p.gymDuration+" min"):"",p.gymLocation].filter(Boolean);
-    return `<article class="wp-day ${dateKey(new Date())===key?"selected":""}" data-date="${key}" onclick="openWeekplanningDay(this.dataset.date)">
-      <div class="wp-day-top"><div><div class="wp-day-name">${d.toLocaleDateString("nl-BE",{weekday:"long"}).toUpperCase()}</div><div class="wp-day-date">${fmt(d)}</div></div>
+    return `<article class="day-card ${dateKey(new Date())===key?"today":""}" data-date="${key}" onclick="openWeekplanningDay(this.dataset.date)">
+      <div class="day-top"><div><div class="day-name">${d.toLocaleDateString("nl-BE",{weekday:"long"}).toUpperCase()}</div><div class="day-date">${fmt(d)}</div></div>
       <span class="md-tag ${code==="MATCHDAY"?"match":""} ${tagClass}">${code}</span></div>
-      <div class="wp-theme">${escapeHtml(p.theme)}</div>
+      <div class="day-theme"><strong>${escapeHtml(p.theme)}</strong></div>
       ${p.modalities?`<div class="wp-line">${escapeHtml(p.modalities)}</div>`:""}
       ${p.speed?`<div class="wp-line">${escapeHtml(p.speed)}</div>`:""}
       ${gymParts.length?`<div class="wp-gym"><strong>GYM · ${escapeHtml(p.gymType||"Training")}</strong>${escapeHtml([p.gymTiming,p.gymDuration?(p.gymDuration+" min"):"",p.gymLocation].filter(Boolean).join(" · "))}</div>`:""}
@@ -216,7 +216,7 @@ function dashboard(){
       <div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="weekOffset--;render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="weekOffset++;render()">›</button><button class="btn small" onclick="weekOffset=0;render()">Deze week</button></div></div>
     </div>
     <div class="panel-head"><div><h3>Trainingsweek · ${dashboardTeam}</h3><p>Thema, modaliteiten en gym per dag</p></div><span class="pill">Klik op een dag om te bewerken</span></div>
-    <div class="weekplanning-grid">${weekCards}</div>
+    <div class="week-grid">${weekCards}</div>
   </section>
   <div class="grid2">
     <section class="panel">
