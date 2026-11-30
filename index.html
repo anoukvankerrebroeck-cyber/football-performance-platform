@@ -138,6 +138,10 @@ function dayCode(d){
   if(matches.some(m=>m.getTime()===day.getTime()))return "MATCHDAY";
   if(!matches.length)return noMatch?"Geen wedstrijd":"Nog geen match";
   matches.sort((a,b)=>a-b);
+  // Prioriteit aan de dag na een wedstrijd: die blijft altijd M+1,
+  // ook wanneer er kort daarna alweer een volgende wedstrijd volgt.
+  const previous=matches.find(m=>day.getTime()-m.getTime()===86400000);
+  if(previous)return "M+1";
   const upcoming=matches.find(m=>m>day);
   const reference=upcoming||matches[matches.length-1];
   const diff=Math.round((day-reference)/86400000);
