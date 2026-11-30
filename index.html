@@ -190,7 +190,7 @@ function dayCode(d){
   const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());
   const matches=noMatch?[]:[matchDate,matchDate2].filter(Boolean).map(m=>new Date(m.getFullYear(),m.getMonth(),m.getDate()));
   if(matches.some(m=>m.getTime()===day.getTime()))return "MATCHDAY";
-  if(!matches.length)return noMatch?"Geen wedstrijd":"Nog geen match";
+  if(!matches.length)return noMatch?"Losse training":"Nog geen match";
   matches.sort((a,b)=>a-b);
   // Prioriteit aan de dag na een wedstrijd: die blijft altijd M+1,
   // ook wanneer er kort daarna alweer een volgende wedstrijd volgt.
