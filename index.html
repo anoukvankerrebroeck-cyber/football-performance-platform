@@ -165,7 +165,7 @@ function dashboard(){
   <section class="panel">
     <div class="dashboard-toolbar">
       <div class="field"><label>Geselecteerd team</label><select id="dashboardTeam" onchange="dashboardTeam=this.value;render()"><option ${dashboardTeam==="U16"?"selected":""}>U16</option><option ${dashboardTeam==="U18"?"selected":""}>U18</option><option ${dashboardTeam==="U21"?"selected":""}>U21</option></select></div>
-      <div class="field"><label>Wedstrijd 1</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div>
+      <div class="field"><label>Wedstrijd 1</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()" ${noMatch?'disabled':''}></div>
        <div class="field"><label>Wedstrijd 2 (optioneel)</label><input type="date" value="${matchDate2?dateKey(matchDate2):''}" onchange="matchDate2=this.value?new Date(this.value+'T12:00:00'):null;render()" ${noMatch?'disabled':''}></div>
       <div class="field"><label>Wedstrijdplanning</label><label style="display:flex;align-items:center;gap:7px;font-weight:600"><input type="checkbox" ${noMatch?'checked':''} onchange="noMatch=this.checked;render()"> Geen wedstrijd deze week</label></div>
       <div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="weekOffset--;render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="weekOffset++;render()">›</button><button class="btn small" onclick="weekOffset=0;render()">Deze week</button></div></div>
