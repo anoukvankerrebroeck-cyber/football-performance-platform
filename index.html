@@ -195,14 +195,15 @@ function dashboard(){
   const matchLabel=matchDate.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"});
   let weekCards=Array.from({length:7},(_,i)=>{
     const d=new Date(base);d.setDate(base.getDate()+i);
-    const key=dateKey(d), code=dayCode(d), plan=getDayPlan(dashboardTeam,key),theme=plan.theme;
-    const isMatch=code==="MATCHDAY",tagClass=dayTagClass(dashboardTeam,key);
-    return `<article class="day-card ${dateKey(new Date())===key?'today':''}">
-      <div class="day-top"><div><div class="day-name">${d.toLocaleDateString("nl-BE",{weekday:"short"}).toUpperCase()}</div><div class="day-date">${fmt(d)}</div></div>
-      <span class="md-tag ${isMatch?'match':''} ${tagClass}">${code}</span></div>
-      <div class="day-theme">${theme}</div>
-      <label class="day-edit">Dagstatus <select onchange="setDayAttendance('${key}',this.value)"><option value="auto" ${plan.attendance==="auto"?"selected":""}>Automatisch</option><option value="club" ${plan.attendance==="club"?"selected":""}>Training op club</option><option value="home" ${plan.attendance==="home"?"selected":""}>Thuisprogramma</option><option value="free" ${plan.attendance==="free"?"selected":""}>Vrije dag</option></select></label>
-      <button class="day-edit" onclick="editDayTheme(${d.getDay()},'${key}')">✎ Thema aanpassen</button>
+    const key=dateKey(d),p=getDayPlan(dashboardTeam,key),code=dayCode(d),tagClass=dayTagClass(dashboardTeam,key);
+    const gymParts=[p.gymType,p.gymTiming,p.gymDuration?(p.gymDuration+" min"):"",p.gymLocation].filter(Boolean);
+    return `<article class="wp-day ${dateKey(new Date())===key?"selected":""}" data-date="${key}" onclick="openWeekplanningDay(this.dataset.date)">
+      <div class="wp-day-top"><div><div class="wp-day-name">${d.toLocaleDateString("nl-BE",{weekday:"long"}).toUpperCase()}</div><div class="wp-day-date">${fmt(d)}</div></div>
+      <span class="md-tag ${code==="MATCHDAY"?"match":""} ${tagClass}">${code}</span></div>
+      <div class="wp-theme">${escapeHtml(p.theme)}</div>
+      ${p.modalities?`<div class="wp-line">${escapeHtml(p.modalities)}</div>`:""}
+      ${p.speed?`<div class="wp-line">${escapeHtml(p.speed)}</div>`:""}
+      ${gymParts.length?`<div class="wp-gym"><strong>GYM · ${escapeHtml(p.gymType||"Training")}</strong>${escapeHtml([p.gymTiming,p.gymDuration?(p.gymDuration+" min"):"",p.gymLocation].filter(Boolean).join(" · "))}</div>`:""}
     </article>`;
   }).join("");
   return `${head("Performance overview","Dashboard",`Weekplanning en fysieke opvolging voor ${dashboardTeam}.`,'<button class="btn primary" onclick="openModal(\'quick\')">＋ Data toevoegen</button>')}
@@ -214,8 +215,8 @@ function dashboard(){
       <div class="field"><label>Wedstrijdplanning</label><label style="display:flex;align-items:center;gap:7px;font-weight:600"><input type="checkbox" ${noMatch?'checked':''} onchange="noMatch=this.checked;render()"> Geen wedstrijd deze week</label></div>
       <div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="weekOffset--;render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="weekOffset++;render()">›</button><button class="btn small" onclick="weekOffset=0;render()">Deze week</button></div></div>
     </div>
-    <div class="panel-head"><div><h3>Weekoverzicht · ${dashboardTeam}</h3><p>Dagthema en positie ten opzichte van de wedstrijddag</p></div><span class="pill">Match-based planning</span></div>
-    <div class="week-grid">${weekCards}</div>
+    <div class="panel-head"><div><h3>Trainingsweek · ${dashboardTeam}</h3><p>Thema, modaliteiten en gym per dag</p></div><span class="pill">Klik op een dag om te bewerken</span></div>
+    <div class="weekplanning-grid">${weekCards}</div>
   </section>
   <div class="grid2">
     <section class="panel">
@@ -266,6 +267,7 @@ function weekplanning(){
  <section class="panel wp-detail"><div class="panel-head"><div><h3>${selected.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"})} · ${dayCode(selected)}</h3><p>Vul de inhoud van deze trainingsdag aan.</p></div></div>
  <div class="wp-detail-grid"><div class="field"><label>Dagstatus / aanwezigheid</label><select id="wpAttendance"><option value="auto" ${p.attendance==="auto"?"selected":""}>Automatisch (geen planning = vrij)</option><option value="club" ${p.attendance==="club"?"selected":""}>Training op de club</option><option value="home" ${p.attendance==="home"?"selected":""}>Thuisprogramma</option><option value="free" ${p.attendance==="free"?"selected":""}>Vrije dag</option></select></div><div class="field full"><label>Trainingsthema</label><input id="wpTheme" value="${escapeHtml(p.theme)}" placeholder="Bijv. Opstarttraining / Loadtraining"></div><div class="field full"><label>Trainingsmodaliteiten</label><textarea id="wpModalities" placeholder="Bijv. MSG 7v7/8v8 · 4 x 5'30” · R. 2’">${escapeHtml(p.modalities)}</textarea></div><div class="field full"><label>Speeddrills / extra veldinhoud</label><textarea id="wpSpeed" placeholder="Bijv. 1 x (3 x 1,0 x B2B) · r. 60”">${escapeHtml(p.speed)}</textarea></div><div class="field"><label>Totale trainingsduur (min)</label><input id="wpTotal" type="number" value="${escapeHtml(p.totalDuration)}" placeholder="90"></div><div class="field"><label>Locatie</label><input id="wpLocation" value="${escapeHtml(p.location)}" placeholder="Veld 2"></div><div class="field full gym-field"><div style="font-weight:800;color:#315d89;margin-bottom:10px">GYM · aparte registratie</div><div class="wp-detail-grid"><div class="field"><label>Gym-inhoud / focus</label><input id="wpGymType" value="${escapeHtml(p.gymType)}" placeholder="Lower body / Upper body"></div><div class="field"><label>Timing</label><input id="wpGymTiming" value="${escapeHtml(p.gymTiming)}" placeholder="Voor / na veldtraining"></div><div class="field"><label>Duur (min)</label><input id="wpGymDuration" type="number" value="${escapeHtml(p.gymDuration)}" placeholder="30"></div><div class="field"><label>Locatie</label><input id="wpGymLocation" value="${escapeHtml(p.gymLocation)}" placeholder="Gym"></div></div></div></div><div class="wp-actions"><button class="btn" onclick="clearWpDay()">Dag leegmaken</button><button class="btn primary" onclick="saveWpDay()">Planning opslaan</button></div></section><div class="notice">De planning wordt bewaard in deze browser. Ze is voorlopig niet gedeeld tussen verschillende apparaten of browsers.</div>`;
 }
+function openWeekplanningDay(key){wpOffset=weekOffset;wpSelectedDate=key;go("weekplanning")}
 function selectWpDay(key){wpSelectedDate=key;render()}
 function saveWpDay(){const get=id=>document.getElementById(id)?.value?.trim()||"";saveDayPlan(dashboardTeam,wpSelectedDate,{attendance:get("wpAttendance")||"auto",theme:get("wpTheme"),modalities:get("wpModalities"),speed:get("wpSpeed"),gymType:get("wpGymType"),gymTiming:get("wpGymTiming"),gymDuration:get("wpGymDuration"),gymLocation:get("wpGymLocation"),totalDuration:get("wpTotal"),location:get("wpLocation")});render()}
 function clearWpDay(){if(!confirm("Alle ingevulde trainingsdetails voor deze dag wissen?"))return;delete weekPlans[planKey(dashboardTeam,wpSelectedDate)];try{localStorage.setItem("fpp_weekplans_v1",JSON.stringify(weekPlans))}catch(e){}render()}
