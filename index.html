@@ -30,6 +30,28 @@
 @media(max-width:1050px){.week-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:650px){.week-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.monitor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* Weekplanning */
+.weekplanning-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
+.weekplanning-controls .field{min-width:150px}
+.weekplanning-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.wp-day{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0;cursor:pointer}
+.wp-day.selected{border:2px solid var(--wine);padding:11px;box-shadow:0 3px 12px #76263d12}
+.wp-day-top{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;margin-bottom:11px}
+.wp-day-name{font-size:11px;font-weight:800;color:#555}.wp-day-date{font-size:10px;color:var(--muted);margin-top:2px}
+.wp-theme{font-size:12px;font-weight:800;color:#29252a;margin-bottom:8px;min-height:32px}
+.wp-line{font-size:10px;color:#555;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
+.wp-gym{margin-top:9px;padding:8px;background:#eef4fb;border-left:3px solid #4779ad;border-radius:6px;color:#315d89;font-size:10px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.wp-gym strong{display:block;color:#244b73;font-size:10px;margin-bottom:3px}
+.wp-detail{margin-top:17px}.wp-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.wp-detail .field textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:12px;outline-color:var(--wine)}
+.wp-detail .field input,.wp-detail .field select{width:100%}
+.wp-detail .field label{display:block;font-size:11px;font-weight:700;color:#666;margin-bottom:5px}
+.wp-detail .field.full{grid-column:1/-1}.wp-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+.gym-field{background:#f4f7fb;padding:12px;border-radius:9px;border:1px solid #dfe8f2}
+@media(max-width:1100px){.weekplanning-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){.weekplanning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-detail-grid{grid-template-columns:1fr}.wp-detail .field.full{grid-column:auto}}
+
 </style>
 </head>
 <body>
@@ -47,6 +69,7 @@
   <button data-page="strength"><span class="ico">✣</span>Kracht & gym</button>
   <button data-page="injuries"><span class="ico">✚</span>Blessures & beschikbaarheid</button>
   <div class="nav-label">PLANNING</div>
+  <button data-page="weekplanning"><span class="ico">▦</span>Weekplanning</button>
   <button data-page="load"><span class="ico">▤</span>Trainingsbelasting</button>
   <button data-page="cycle"><span class="ico">◌</span>Menstruatiecyclus</button>
   <button data-page="history"><span class="ico">◷</span>Seizoenen & historiek</button>
@@ -71,7 +94,7 @@ const players=[
  {name:"Marie Peeters",nr:17,team:"U21",pos:"Aanvalster",status:"Beschikbaar",well:8.4,gps:10.8,load:860},
  {name:"Fien Jacobs",nr:20,team:"U18",pos:"Doelvrouw",status:"Beschikbaar",well:7.2,gps:7.1,load:510}
 ];
-const pages={dashboard:"Dashboard",teams:"Teams & spelers",testing:"Fysieke testing",gps:"GPS monitoring",wellness:"Wellness & recovery",strength:"Kracht & gym",injuries:"Blessures & beschikbaarheid",load:"Trainingsbelasting",cycle:"Menstruatiecyclus",history:"Seizoenen & historiek",settings:"Instellingen"};
+const pages={dashboard:"Dashboard",teams:"Teams & spelers",testing:"Fysieke testing",gps:"GPS monitoring",wellness:"Wellness & recovery",strength:"Kracht & gym",injuries:"Blessures & beschikbaarheid",load:"Trainingsbelasting",cycle:"Menstruatiecyclus",history:"Seizoenen & historiek",settings:"Instellingen",weekplanning:"Weekplanning"};
 let current="dashboard", filter="Alle teams", query="";
 let dashboardTeam="U18";
 let weekOffset=0;
@@ -89,6 +112,15 @@ let dayThemes={
 let matchOpponent="Tegenstander";
 let matchVenue="Thuis";
 let matchKickoff="14:30";
+let wpOffset=0,wpSelectedDate="";
+let weekPlans={};try{weekPlans=JSON.parse(localStorage.getItem("fpp_weekplans_v1")||"{}")}catch(e){weekPlans={}}
+function planKey(team,date){return team+"_"+date}
+function getDayPlan(team,date){
+ const saved=weekPlans[planKey(team,date)]||{},d=new Date(date+"T12:00:00");
+ return {theme:saved.theme??(dayThemes[d.getDay()]||"Nog geen thema ingepland"),modalities:saved.modalities||"",speed:saved.speed||"",gymType:saved.gymType||"",gymTiming:saved.gymTiming||"",gymDuration:saved.gymDuration||"",gymLocation:saved.gymLocation||"",totalDuration:saved.totalDuration||"",location:saved.location||""};
+}
+function saveDayPlan(team,date,plan){weekPlans[planKey(team,date)]=plan;try{localStorage.setItem("fpp_weekplans_v1",JSON.stringify(weekPlans))}catch(e){alert("Opslaan in deze browser lukte niet.")}}
+
 const $=s=>document.querySelector(s);
 function head(kicker,title,sub,action=""){return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p class="sub">${sub}</p></div>${action}</div>`}
 function stat(label,value,foot,icon){return `<div class="card stat"><div class="stat-top"><span>${label}</span><span>${icon}</span></div><div class="stat-value">${value}</div><div class="positive">${foot}</div></div>`}
@@ -163,6 +195,22 @@ function editMatch(){
   matchOpponent=opponent;matchVenue=venue;matchKickoff=kickoff;render();
 }
 function teams(){let list=players.filter(p=>(filter==="Alle teams"||p.team===filter)&&p.name.toLowerCase().includes(query.toLowerCase()));return `${head("Atletenbeheer","Teams & spelers","Beheer speelsters en bekijk hun individuele prestatieprofiel.",'<button class="btn primary" onclick="openModal(\\'player\\')">＋ Speelster toevoegen</button>')}<div class="panel"><div class="toolbar"><input class="search" placeholder="Zoek speelster..." value="${query}" oninput="query=this.value;render()"><select onchange="filter=this.value;render()"><option ${filter==="Alle teams"?"selected":""}>Alle teams</option>${["U16","U18","U21"].map(t=>`<option ${filter===t?"selected":""}>${t}</option>`).join("")}</select><span class="muted">${list.length} speelsters</span></div>${table(list)}</div><div class="notice">Eén speelstersprofiel kan over meerdere seizoenen en teams heen worden bijgehouden. In deze demo worden wijzigingen niet permanent opgeslagen.</div>`}
+
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function weekplanning(){
+ const base=mondayOf(new Date());base.setDate(base.getDate()+wpOffset*7);const end=new Date(base);end.setDate(end.getDate()+6);if(!wpSelectedDate){const t=new Date();wpSelectedDate=dateKey(t>=base&&t<=end?t:base)}
+ const team=dashboardTeam,days=Array.from({length:7},(_,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d});
+ const cards=days.map(d=>{const key=dateKey(d),p=getDayPlan(team,key),code=dayCode(d),gym=p.gymType||p.gymTiming||p.gymDuration||p.gymLocation;
+ return `<article class="wp-day ${key===wpSelectedDate?'selected':''}" onclick="selectWpDay('${key}')"><div class="wp-day-top"><div><div class="wp-day-name">${d.toLocaleDateString("nl-BE",{weekday:"long"}).toUpperCase()}</div><div class="wp-day-date">${d.toLocaleDateString("nl-BE",{day:"2-digit",month:"long"})}</div></div><span class="md-tag ${code==='MATCHDAY'?'match':''}">${code}</span></div><div class="wp-theme">${escapeHtml(p.theme)}</div>${p.modalities?`<div class="wp-line">${escapeHtml(p.modalities)}</div>`:''}${p.speed?`<div class="wp-line"><strong>Speeddrills:</strong> ${escapeHtml(p.speed)}</div>`:''}${gym?`<div class="wp-gym"><strong>GYM · ${escapeHtml(p.gymType||"Inhoud")}</strong>${[p.gymTiming,p.gymDuration?p.gymDuration+" min":"",p.gymLocation].filter(Boolean).map(escapeHtml).join(" · ")}</div>`:''}${p.totalDuration||p.location?`<div class="wp-line muted">${[p.totalDuration?p.totalDuration+" min":"",p.location].filter(Boolean).map(escapeHtml).join(" · ")}</div>`:''}</article>`;}).join("");
+ const p=getDayPlan(team,wpSelectedDate),selected=new Date(wpSelectedDate+"T12:00:00");
+ return `${head("Planning & periodisering","Weekplanning",`Trainingsinhoud per dag voor ${team}. Klik op een dag om de details te bewerken.`)}
+ <section class="panel"><div class="weekplanning-controls"><div class="field"><label>Team</label><select onchange="dashboardTeam=this.value;wpSelectedDate='';render()"><option ${team==="U16"?"selected":""}>U16</option><option ${team==="U18"?"selected":""}>U18</option><option ${team==="U21"?"selected":""}>U21</option></select></div><div class="field"><label>Wedstrijddatum</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div><div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="wpOffset--;wpSelectedDate='';render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="wpOffset++;wpSelectedDate='';render()">›</button><button class="btn small" onclick="wpOffset=0;wpSelectedDate='';render()">Deze week</button></div></div></div><div class="panel-head"><div><h3>Trainingsweek · ${team}</h3><p>Thema, modaliteiten en gym per dag</p></div><span class="pill">Klik op een dag om te bewerken</span></div><div class="weekplanning-grid">${cards}</div></section>
+ <section class="panel wp-detail"><div class="panel-head"><div><h3>${selected.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"})} · ${dayCode(selected)}</h3><p>Vul de inhoud van deze trainingsdag aan.</p></div></div>
+ <div class="wp-detail-grid"><div class="field full"><label>Trainingsthema</label><input id="wpTheme" value="${escapeHtml(p.theme)}" placeholder="Bijv. Opstarttraining / Loadtraining"></div><div class="field full"><label>Trainingsmodaliteiten</label><textarea id="wpModalities" placeholder="Bijv. MSG 7v7/8v8 · 4 x 5'30” · R. 2’">${escapeHtml(p.modalities)}</textarea></div><div class="field full"><label>Speeddrills / extra veldinhoud</label><textarea id="wpSpeed" placeholder="Bijv. 1 x (3 x 1,0 x B2B) · r. 60”">${escapeHtml(p.speed)}</textarea></div><div class="field"><label>Totale trainingsduur (min)</label><input id="wpTotal" type="number" value="${escapeHtml(p.totalDuration)}" placeholder="90"></div><div class="field"><label>Locatie</label><input id="wpLocation" value="${escapeHtml(p.location)}" placeholder="Veld 2"></div><div class="field full gym-field"><div style="font-weight:800;color:#315d89;margin-bottom:10px">GYM · aparte registratie</div><div class="wp-detail-grid"><div class="field"><label>Gym-inhoud / focus</label><input id="wpGymType" value="${escapeHtml(p.gymType)}" placeholder="Lower body / Upper body"></div><div class="field"><label>Timing</label><input id="wpGymTiming" value="${escapeHtml(p.gymTiming)}" placeholder="Voor / na veldtraining"></div><div class="field"><label>Duur (min)</label><input id="wpGymDuration" type="number" value="${escapeHtml(p.gymDuration)}" placeholder="30"></div><div class="field"><label>Locatie</label><input id="wpGymLocation" value="${escapeHtml(p.gymLocation)}" placeholder="Gym"></div></div></div></div><div class="wp-actions"><button class="btn" onclick="clearWpDay()">Dag leegmaken</button><button class="btn primary" onclick="saveWpDay()">Planning opslaan</button></div></section><div class="notice">De planning wordt bewaard in deze browser. Ze is voorlopig niet gedeeld tussen verschillende apparaten of browsers.</div>`;
+}
+function selectWpDay(key){wpSelectedDate=key;render()}
+function saveWpDay(){const get=id=>document.getElementById(id)?.value?.trim()||"";saveDayPlan(dashboardTeam,wpSelectedDate,{theme:get("wpTheme"),modalities:get("wpModalities"),speed:get("wpSpeed"),gymType:get("wpGymType"),gymTiming:get("wpGymTiming"),gymDuration:get("wpGymDuration"),gymLocation:get("wpGymLocation"),totalDuration:get("wpTotal"),location:get("wpLocation")});render()}
+function clearWpDay(){if(!confirm("Alle ingevulde trainingsdetails voor deze dag wissen?"))return;delete weekPlans[planKey(dashboardTeam,wpSelectedDate)];try{localStorage.setItem("fpp_weekplans_v1",JSON.stringify(weekPlans))}catch(e){}render()}
 function generic(key){const cfg={
  testing:["FYSIEKE TESTING","Fysieke testing","Registreer testmomenten en volg evoluties op in snelheid, kracht, sprongvermogen en uithouding.","Testbatterij","CMJ · 10 m sprint · 30 m sprint · Yo-Yo IR1","Nieuw testmoment"],
  gps:["EXTERNE BELASTING","GPS monitoring","Analyseer loopvolume, intensiteit en acceleraties op basis van GPS-sessies.","Sessies","Totale afstand · HSR · sprintafstand · acceleraties · deceleraties","GPS-data importeren"],
@@ -176,7 +224,7 @@ function generic(key){const cfg={
 }[key];return `${head(cfg[0],cfg[1],cfg[2],`<button class="btn primary" onclick="openModal('quick')">＋ ${cfg[5]}</button>`)}<div class="notice">Dit onderdeel is opgenomen als functioneel ontwerp. De onderstaande gegevens zijn voorbeeldinhoud en zijn niet gekoppeld aan echte spelers of systemen.</div><div class="cards">${stat("Geregistreerd","24","Voorbeeldgegevens","▦")}${stat("Deze maand","8","Registraties","◷")}${stat("Teams","3","U16 · U18 · U21","♧")}${stat("Datastatus","Demo","Geen live koppeling","⌁")}</div><div class="grid2"><section class="panel"><div class="panel-head"><div><h3>${cfg[3]}</h3><p>${cfg[4]}</p></div><span class="pill warn">Demo</span></div><div class="empty"><div style="font-size:30px;color:#b87588;margin-bottom:8px">◫</div><strong>Je gegevens verschijnen hier</strong><p>Voeg een registratie toe om deze module verder uit te bouwen.</p><button class="btn primary small" onclick="openModal('quick')">＋ ${cfg[5]}</button></div></section><section class="panel"><div class="panel-head"><div><h3>Recente activiteit</h3><p>Voorbeeld van registraties</p></div></div><div class="activity"><span class="dot"></span><div><strong>${cfg[3]} · U21</strong><small>Vandaag · Demo-registratie</small></div></div><div class="activity"><span class="dot"></span><div><strong>${cfg[3]} · U18</strong><small>Gisteren · Demo-registratie</small></div></div><div class="activity"><span class="dot"></span><div><strong>${cfg[3]} · U16</strong><small>Deze week · Demo-registratie</small></div></div></section></div>`}
 function profile(name){let p=players.find(x=>x.name===name);current="profile";$("#crumb").textContent="Spelersprofiel";$("#content").innerHTML=`${head("Atletenprofiel",p.name,`${p.team} · ${p.pos}`,'<button class="btn" onclick="go(\\'teams\\')">← Terug naar spelers</button>')}<div class="panel"><div class="profile-head"><div class="player-avatar">${p.nr}</div><div><h2 style="margin:0;font-size:20px">${p.name}</h2><div class="muted">${p.team} · ${p.pos} · <span class="pill">${p.status}</span></div></div></div><div class="cards">${stat("Wellness",p.well.toFixed(1)+"/10","Laatste check-in","♡")}${stat("Afstand",p.gps.toFixed(1)+" km","Laatste GPS-sessie","⌁")}${stat("Belasting",p.load+" AU","Laatste trainingsweek","▤")}${stat("Beschikbaarheid",p.status,"Huidige status","✚")}</div><div class="tabs"><button class="active">Overzicht</button><button onclick="alert('Historiek is onderdeel van de volgende ontwikkelfase.')">Historiek</button><button onclick="alert('Testresultaten zijn voorbeeldgegevens.')">Testresultaten</button></div><div class="notice">Dit is een fictief speelstersprofiel. In een volledige versie worden testresultaten, GPS, wellness en beschikbaarheid chronologisch aan dit profiel gekoppeld, ook bij een team- of seizoenswissel.</div></div>`}
 function go(page){current=page;query="";document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("#crumb").textContent=pages[page]||"Spelersprofiel";render()}
-function render(){if(current==="profile")return;$("#content").innerHTML=current==="dashboard"?dashboard():current==="teams"?teams():generic(current)}
+function render(){if(current==="profile")return;$("#content").innerHTML=current==="dashboard"?dashboard():current==="teams"?teams():current==="weekplanning"?weekplanning():generic(current)}
 function openModal(type){let isPlayer=type==="player";let title=isPlayer?"Speelster toevoegen":"Nieuwe registratie";$("#modalTitle").textContent=title;$("#modalBody").innerHTML=isPlayer?`<div class="form-grid"><div class="field"><label>Voor- en achternaam</label><input id="mName" placeholder="Naam speelster"></div><div class="field"><label>Team</label><select id="mTeam"><option>U16</option><option>U18</option><option>U21</option></select></div><div class="field"><label>Positie</label><select id="mPos"><option>Verdedigster</option><option>Middenveldster</option><option>Aanvalster</option><option>Doelvrouw</option></select></div><div class="field"><label>Rugnummer</label><input id="mNr" type="number" placeholder="Nummer"></div></div>`:`<div class="form-grid"><div class="field"><label>Speelster</label><select id="mPlayer">${players.map(p=>`<option>${p.name}</option>`).join("")}</select></div><div class="field"><label>Datum</label><input id="mDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div class="field full"><label>Notitie / waarde</label><input id="mNote" placeholder="Vul een waarde of korte notitie in"></div></div>`;$("#modal").style.display="flex";$("#saveBtn").onclick=()=>{if(isPlayer){let name=$("#mName").value.trim();if(!name){alert("Vul een naam in.");return}players.push({name,nr:Number($("#mNr").value)||players.length+1,team:$("#mTeam").value,pos:$("#mPos").value,status:"Beschikbaar",well:7,gps:0,load:0});closeModal();go("teams")}else{closeModal();alert("Registratie toegevoegd aan deze demo-sessie. De gegevens worden niet permanent bewaard.")}}}
 function closeModal(){$("#modal").style.display="none"}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
