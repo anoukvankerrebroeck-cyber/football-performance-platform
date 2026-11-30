@@ -149,7 +149,15 @@ function getDayPlan(team,date){
  const saved=weekPlans[planKey(team,date)]||{},d=new Date(date+"T12:00:00");
  return {theme:saved.theme??(dayThemes[d.getDay()]||"Nog geen thema ingepland"),attendance:saved.attendance||"auto",modalities:saved.modalities||"",speed:saved.speed||"",gymType:saved.gymType||"",gymTiming:saved.gymTiming||"",gymDuration:saved.gymDuration||"",gymLocation:saved.gymLocation||"",totalDuration:saved.totalDuration||"",location:saved.location||""};
 }
-function saveDayPlan(team,date,plan){weekPlans[planKey(team,date)]=plan;try{localStorage.setItem("fpp_weekplans_v1",JSON.stringify(weekPlans))}catch(e){alert("Opslaan in deze browser lukte niet.")}}
+function saveDayPlan(team,date,plan){weekPlans[planKey(team,date)]={...(weekPlans[planKey(team,date)]||{}),...plan};try{localStorage.setItem("fpp_weekplans_v1",JSON.stringify(weekPlans))}catch(e){alert("Opslaan in deze browser lukte niet.")}}
+function dayTagClass(team,date){
+ const p=getDayPlan(team,date),saved=weekPlans[planKey(team,date)]||{};
+ const d=new Date(date+"T12:00:00"),hasPlan=!!(saved.modalities||saved.speed||saved.gymType||saved.gymTiming||saved.gymDuration||saved.gymLocation||saved.totalDuration||saved.location||(saved.theme&&saved.theme!==(dayThemes[d.getDay()]||"Nog geen thema ingepland")));
+ if(p.attendance==="home")return "home";
+ if(p.attendance==="free"||(p.attendance==="auto"&&!hasPlan))return "rest";
+ return "";
+}
+function setDayAttendance(date,value){saveDayPlan(dashboardTeam,date,{attendance:value});render()}
 
 const $=s=>document.querySelector(s);
 function head(kicker,title,sub,action=""){return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p class="sub">${sub}</p></div>${action}</div>`}
@@ -184,12 +192,13 @@ function dashboard(){
   const matchLabel=matchDate.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"});
   let weekCards=Array.from({length:7},(_,i)=>{
     const d=new Date(base);d.setDate(base.getDate()+i);
-    const key=dateKey(d), code=dayCode(d), theme=dayThemes[d.getDay()]||"Nog geen thema ingepland";
-    const isMatch=code==="MATCHDAY", isRest=/rust/i.test(theme);
+    const key=dateKey(d), code=dayCode(d), plan=getDayPlan(dashboardTeam,key),theme=plan.theme;
+    const isMatch=code==="MATCHDAY",tagClass=dayTagClass(dashboardTeam,key);
     return `<article class="day-card ${dateKey(new Date())===key?'today':''}">
       <div class="day-top"><div><div class="day-name">${d.toLocaleDateString("nl-BE",{weekday:"short"}).toUpperCase()}</div><div class="day-date">${fmt(d)}</div></div>
-      <span class="md-tag ${isMatch?'match':isRest?'rest':''}">${code}</span></div>
+      <span class="md-tag ${isMatch?'match':''} ${tagClass}">${code}</span></div>
       <div class="day-theme">${theme}</div>
+      <label class="day-edit">Dagstatus <select onchange="setDayAttendance('${key}',this.value)"><option value="auto" ${plan.attendance==="auto"?"selected":""}>Automatisch</option><option value="club" ${plan.attendance==="club"?"selected":""}>Training op club</option><option value="home" ${plan.attendance==="home"?"selected":""}>Thuisprogramma</option><option value="free" ${plan.attendance==="free"?"selected":""}>Vrije dag</option></select></label>
       <button class="day-edit" onclick="editDayTheme(${d.getDay()},'${key}')">✎ Thema aanpassen</button>
     </article>`;
   }).join("");
@@ -224,9 +233,9 @@ function dashboard(){
   <div class="notice">Dashboardgegevens zijn momenteel voorbeeldgegevens. Teamkeuze, wedstrijdplanning en dagthema's werken in deze browsersessie; er is nog geen gedeelde databank of live koppeling met Statsports/Opteamal.</div>`;
 }
 function editDayTheme(day,key){
-  const currentTheme=dayThemes[day]||"";
+  const currentTheme=getDayPlan(dashboardTeam,key).theme||"";
   const value=prompt("Nieuw trainingsthema voor "+key+":",currentTheme);
-  if(value!==null){dayThemes[day]=value.trim()||"Nog geen thema ingepland";render()}
+  if(value!==null){saveDayPlan(dashboardTeam,key,{theme:value.trim()||"Nog geen thema ingepland"});render()}
 }
 function editMatch(){
   const opponent=prompt("Tegenstander:",matchOpponent);if(opponent===null)return;
@@ -240,7 +249,7 @@ function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":
 function weekplanning(){
  const base=mondayOf(new Date());base.setDate(base.getDate()+wpOffset*7);const end=new Date(base);end.setDate(end.getDate()+6);if(!wpSelectedDate){const t=new Date();wpSelectedDate=dateKey(t>=base&&t<=end?t:base)}
  const team=dashboardTeam,days=Array.from({length:7},(_,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d});
- const cards=days.map(d=>{const key=dateKey(d),p=getDayPlan(team,key),code=dayCode(d),gym=p.gymType||p.gymTiming||p.gymDuration||p.gymLocation,saved=weekPlans[planKey(team,key)]||{},hasPlan=!!(saved.modalities||saved.speed||saved.gymType||saved.gymTiming||saved.gymDuration||saved.gymLocation||saved.totalDuration||saved.location||(saved.theme&&saved.theme!==(dayThemes[d.getDay()]||"Nog geen thema ingepland"))),tagClass=p.attendance==="home"?"home":p.attendance==="free"||(p.attendance==="auto"&&!hasPlan)?"rest":"";
+ const cards=days.map(d=>{const key=dateKey(d),p=getDayPlan(team,key),code=dayCode(d),gym=p.gymType||p.gymTiming||p.gymDuration||p.gymLocation,tagClass=dayTagClass(team,key);
  return `<article class="wp-day ${key===wpSelectedDate?'selected':''}" onclick="selectWpDay('${key}')"><div class="wp-day-top"><div><div class="wp-day-name">${d.toLocaleDateString("nl-BE",{weekday:"long"}).toUpperCase()}</div><div class="wp-day-date">${d.toLocaleDateString("nl-BE",{day:"2-digit",month:"long"})}</div></div><span class="md-tag ${code==='MATCHDAY'?'match':''} ${tagClass}">${code}</span></div><div class="wp-theme">${escapeHtml(p.theme)}</div>${p.modalities?`<div class="wp-line">${escapeHtml(p.modalities)}</div>`:''}${p.speed?`<div class="wp-line"><strong>Speeddrills:</strong> ${escapeHtml(p.speed)}</div>`:''}${gym?`<div class="wp-gym"><strong>GYM · ${escapeHtml(p.gymType||"Inhoud")}</strong>${[p.gymTiming,p.gymDuration?p.gymDuration+" min":"",p.gymLocation].filter(Boolean).map(escapeHtml).join(" · ")}</div>`:''}${p.totalDuration||p.location?`<div class="wp-line muted">${[p.totalDuration?p.totalDuration+" min":"",p.location].filter(Boolean).map(escapeHtml).join(" · ")}</div>`:''}</article>`;}).join("");
  const p=getDayPlan(team,wpSelectedDate),selected=new Date(wpSelectedDate+"T12:00:00");
  return `${head("Planning & periodisering","Weekplanning",`Trainingsinhoud per dag voor ${team}. Klik op een dag om de details te bewerken.`)}
