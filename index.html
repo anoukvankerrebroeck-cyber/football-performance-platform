@@ -100,6 +100,7 @@ let dashboardTeam="U18";
 let weekOffset=0;
 let matchDate=new Date();
 matchDate.setDate(matchDate.getDate()+((6-matchDate.getDay()+7)%7));
+let matchDate2=null;
 let dayThemes={
   1:"Recovery & individuele aandacht",
   2:"Lower body · kracht & loading games",
@@ -131,10 +132,15 @@ function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2
 function mondayOf(d){let x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function fmt(d){return d.toLocaleDateString("nl-BE",{day:"2-digit",month:"2-digit"})}
 function dayCode(d){
-  const diff=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(matchDate.getFullYear(),matchDate.getMonth(),matchDate.getDate()))/86400000);
-  if(diff===0)return "MATCHDAY";
-  if(diff<0)return "M"+diff;
-  return "M+"+diff;
+  const day=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const matches=[matchDate,matchDate2].filter(Boolean).map(m=>new Date(m.getFullYear(),m.getMonth(),m.getDate()));
+  if(matches.some(m=>m.getTime()===day.getTime()))return "MATCHDAY";
+  if(!matches.length)return "Nog geen match";
+  matches.sort((a,b)=>a-b);
+  const upcoming=matches.find(m=>m>day);
+  const reference=upcoming||matches[matches.length-1];
+  const diff=Math.round((day-reference)/86400000);
+  return diff<0?"M"+diff:"M+"+diff;
 }
 function dashboard(){
   const base=mondayOf(new Date());base.setDate(base.getDate()+weekOffset*7);
@@ -158,7 +164,8 @@ function dashboard(){
   <section class="panel">
     <div class="dashboard-toolbar">
       <div class="field"><label>Geselecteerd team</label><select id="dashboardTeam" onchange="dashboardTeam=this.value;render()"><option ${dashboardTeam==="U16"?"selected":""}>U16</option><option ${dashboardTeam==="U18"?"selected":""}>U18</option><option ${dashboardTeam==="U21"?"selected":""}>U21</option></select></div>
-      <div class="field"><label>Wedstrijddatum</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div>
+      <div class="field"><label>Wedstrijd 1</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div>
+       <div class="field"><label>Wedstrijd 2 (optioneel)</label><input type="date" value="${matchDate2?dateKey(matchDate2):''}" onchange="matchDate2=this.value?new Date(this.value+'T12:00:00'):null;render()"></div>
       <div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="weekOffset--;render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="weekOffset++;render()">›</button><button class="btn small" onclick="weekOffset=0;render()">Deze week</button></div></div>
     </div>
     <div class="panel-head"><div><h3>Weekoverzicht · ${dashboardTeam}</h3><p>Dagthema en positie ten opzichte van de wedstrijddag</p></div><span class="pill">Match-based planning</span></div>
@@ -204,7 +211,7 @@ function weekplanning(){
  return `<article class="wp-day ${key===wpSelectedDate?'selected':''}" onclick="selectWpDay('${key}')"><div class="wp-day-top"><div><div class="wp-day-name">${d.toLocaleDateString("nl-BE",{weekday:"long"}).toUpperCase()}</div><div class="wp-day-date">${d.toLocaleDateString("nl-BE",{day:"2-digit",month:"long"})}</div></div><span class="md-tag ${code==='MATCHDAY'?'match':''}">${code}</span></div><div class="wp-theme">${escapeHtml(p.theme)}</div>${p.modalities?`<div class="wp-line">${escapeHtml(p.modalities)}</div>`:''}${p.speed?`<div class="wp-line"><strong>Speeddrills:</strong> ${escapeHtml(p.speed)}</div>`:''}${gym?`<div class="wp-gym"><strong>GYM · ${escapeHtml(p.gymType||"Inhoud")}</strong>${[p.gymTiming,p.gymDuration?p.gymDuration+" min":"",p.gymLocation].filter(Boolean).map(escapeHtml).join(" · ")}</div>`:''}${p.totalDuration||p.location?`<div class="wp-line muted">${[p.totalDuration?p.totalDuration+" min":"",p.location].filter(Boolean).map(escapeHtml).join(" · ")}</div>`:''}</article>`;}).join("");
  const p=getDayPlan(team,wpSelectedDate),selected=new Date(wpSelectedDate+"T12:00:00");
  return `${head("Planning & periodisering","Weekplanning",`Trainingsinhoud per dag voor ${team}. Klik op een dag om de details te bewerken.`)}
- <section class="panel"><div class="weekplanning-controls"><div class="field"><label>Team</label><select onchange="dashboardTeam=this.value;wpSelectedDate='';render()"><option ${team==="U16"?"selected":""}>U16</option><option ${team==="U18"?"selected":""}>U18</option><option ${team==="U21"?"selected":""}>U21</option></select></div><div class="field"><label>Wedstrijddatum</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div><div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="wpOffset--;wpSelectedDate='';render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="wpOffset++;wpSelectedDate='';render()">›</button><button class="btn small" onclick="wpOffset=0;wpSelectedDate='';render()">Deze week</button></div></div></div><div class="panel-head"><div><h3>Trainingsweek · ${team}</h3><p>Thema, modaliteiten en gym per dag</p></div><span class="pill">Klik op een dag om te bewerken</span></div><div class="weekplanning-grid">${cards}</div></section>
+ <section class="panel"><div class="weekplanning-controls"><div class="field"><label>Team</label><select onchange="dashboardTeam=this.value;wpSelectedDate='';render()"><option ${team==="U16"?"selected":""}>U16</option><option ${team==="U18"?"selected":""}>U18</option><option ${team==="U21"?"selected":""}>U21</option></select></div><div class="field"><label>Wedstrijd 1</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div><div class="field"><label>Wedstrijd 2 (optioneel)</label><input type="date" value="${matchDate2?dateKey(matchDate2):''}" onchange="matchDate2=this.value?new Date(this.value+'T12:00:00'):null;render()"></div><div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="wpOffset--;wpSelectedDate='';render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="wpOffset++;wpSelectedDate='';render()">›</button><button class="btn small" onclick="wpOffset=0;wpSelectedDate='';render()">Deze week</button></div></div></div><div class="panel-head"><div><h3>Trainingsweek · ${team}</h3><p>Thema, modaliteiten en gym per dag</p></div><span class="pill">Klik op een dag om te bewerken</span></div><div class="weekplanning-grid">${cards}</div></section>
  <section class="panel wp-detail"><div class="panel-head"><div><h3>${selected.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"})} · ${dayCode(selected)}</h3><p>Vul de inhoud van deze trainingsdag aan.</p></div></div>
  <div class="wp-detail-grid"><div class="field full"><label>Trainingsthema</label><input id="wpTheme" value="${escapeHtml(p.theme)}" placeholder="Bijv. Opstarttraining / Loadtraining"></div><div class="field full"><label>Trainingsmodaliteiten</label><textarea id="wpModalities" placeholder="Bijv. MSG 7v7/8v8 · 4 x 5'30” · R. 2’">${escapeHtml(p.modalities)}</textarea></div><div class="field full"><label>Speeddrills / extra veldinhoud</label><textarea id="wpSpeed" placeholder="Bijv. 1 x (3 x 1,0 x B2B) · r. 60”">${escapeHtml(p.speed)}</textarea></div><div class="field"><label>Totale trainingsduur (min)</label><input id="wpTotal" type="number" value="${escapeHtml(p.totalDuration)}" placeholder="90"></div><div class="field"><label>Locatie</label><input id="wpLocation" value="${escapeHtml(p.location)}" placeholder="Veld 2"></div><div class="field full gym-field"><div style="font-weight:800;color:#315d89;margin-bottom:10px">GYM · aparte registratie</div><div class="wp-detail-grid"><div class="field"><label>Gym-inhoud / focus</label><input id="wpGymType" value="${escapeHtml(p.gymType)}" placeholder="Lower body / Upper body"></div><div class="field"><label>Timing</label><input id="wpGymTiming" value="${escapeHtml(p.gymTiming)}" placeholder="Voor / na veldtraining"></div><div class="field"><label>Duur (min)</label><input id="wpGymDuration" type="number" value="${escapeHtml(p.gymDuration)}" placeholder="30"></div><div class="field"><label>Locatie</label><input id="wpGymLocation" value="${escapeHtml(p.gymLocation)}" placeholder="Gym"></div></div></div></div><div class="wp-actions"><button class="btn" onclick="clearWpDay()">Dag leegmaken</button><button class="btn primary" onclick="saveWpDay()">Planning opslaan</button></div></section><div class="notice">De planning wordt bewaard in deze browser. Ze is voorlopig niet gedeeld tussen verschillende apparaten of browsers.</div>`;
 }
