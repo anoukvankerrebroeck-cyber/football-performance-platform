@@ -147,6 +147,21 @@ function savePlanningSettings(){
  }catch(e){console.warn("Planninginstellingen konden niet worden opgeslagen.",e)}
 }
 let weekPlans={};try{weekPlans=JSON.parse(localStorage.getItem("fpp_weekplans_v1")||"{}")}catch(e){weekPlans={}}
+try{
+ const onceKey="fpp_u18_to_u21_once_20261130";
+ if(localStorage.getItem(onceKey)!=="done"){
+  const thisMonday=mondayOf(new Date());
+  for(let i=0;i<7;i++){
+   const day=new Date(thisMonday);day.setDate(thisMonday.getDate()+i);
+   const date=dateKey(day),from="U18_"+date,to="U21_"+date;
+   if(weekPlans[from])weekPlans[to]=JSON.parse(JSON.stringify(weekPlans[from]));
+   else delete weekPlans[to];
+  }
+  localStorage.setItem("fpp_weekplans_v1",JSON.stringify(weekPlans));
+  localStorage.setItem(onceKey,"done");
+  dashboardTeam="U21";wpOffset=0;weekOffset=0;wpSelectedDate="";
+ }
+}catch(e){console.warn("Eenmalige kopie van U18 naar U21 is niet gelukt.",e)}
 function planKey(team,date){return team+"_"+date}
 function getDayPlan(team,date){
  const saved=weekPlans[planKey(team,date)]||{},d=new Date(date+"T12:00:00");
@@ -250,20 +265,6 @@ function editMatch(){
 function teams(){let list=players.filter(p=>(filter==="Alle teams"||p.team===filter)&&p.name.toLowerCase().includes(query.toLowerCase()));return `${head("Atletenbeheer","Teams & spelers","Beheer speelsters en bekijk hun individuele prestatieprofiel.",'<button class="btn primary" onclick="openModal(\'player\')">＋ Speelster toevoegen</button>')}<div class="panel"><div class="toolbar"><input class="search" placeholder="Zoek speelster..." value="${query}" oninput="query=this.value;render()"><select onchange="filter=this.value;render()"><option ${filter==="Alle teams"?"selected":""}>Alle teams</option>${["U16","U18","U21"].map(t=>`<option ${filter===t?"selected":""}>${t}</option>`).join("")}</select><span class="muted">${list.length} speelsters</span></div>${table(list)}</div><div class="notice">Eén speelstersprofiel kan over meerdere seizoenen en teams heen worden bijgehouden. In deze demo worden wijzigingen niet permanent opgeslagen.</div>`}
 
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function copyU18WeekToU21(){
- const base=mondayOf(new Date());
- for(let i=0;i<7;i++){
-  const d=new Date(base);d.setDate(base.getDate()+i);const key=dateKey(d);
-  const sourceKey=planKey("U18",key),targetKey=planKey("U21",key);
-  if(weekPlans[sourceKey])weekPlans[targetKey]=JSON.parse(JSON.stringify(weekPlans[sourceKey]));
-  else delete weekPlans[targetKey];
- }
- try{localStorage.setItem("fpp_weekplans_v1",JSON.stringify(weekPlans))}
- catch(e){alert("De kopie kon niet worden opgeslagen in deze browser.");return}
- dashboardTeam="U21";wpOffset=0;weekOffset=0;wpSelectedDate="";
- alert("De volledige planning van U18 is deze week overgezet naar U21. De bestaande U21-planning voor deze week is overschreven.");
- render();
-}
 function weekplanning(){
  const base=mondayOf(new Date());base.setDate(base.getDate()+wpOffset*7);const end=new Date(base);end.setDate(end.getDate()+6);if(!wpSelectedDate){const t=new Date();wpSelectedDate=dateKey(t>=base&&t<=end?t:base)}
  const team=dashboardTeam,days=Array.from({length:7},(_,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d});
@@ -277,7 +278,7 @@ function weekplanning(){
  </article>`;}).join("");
  const p=getDayPlan(team,wpSelectedDate),selected=new Date(wpSelectedDate+"T12:00:00");
  return `${head("Planning & periodisering","Weekplanning",`Trainingsinhoud per dag voor ${team}. Klik op een dag om de details te bewerken.`)}
- <section class="panel"><div class="weekplanning-controls"><div class="field"><label>Team</label><select onchange="dashboardTeam=this.value;wpSelectedDate='';render()"><option ${team==="U16"?"selected":""}>U16</option><option ${team==="U18"?"selected":""}>U18</option><option ${team==="U21"?"selected":""}>U21</option></select></div><div class="field"><label>Wedstrijd 1</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div><div class="field"><label>Wedstrijd 2 (optioneel)</label><input type="date" value="${matchDate2?dateKey(matchDate2):''}" onchange="matchDate2=this.value?new Date(this.value+'T12:00:00'):null;render()" ${noMatch?'disabled':''}></div><div class="field"><label>Wedstrijdplanning</label><label style="display:flex;align-items:center;gap:7px;font-weight:600"><input type="checkbox" ${noMatch?'checked':''} onchange="noMatch=this.checked;render()"> Geen wedstrijd deze week</label></div><div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="wpOffset--;wpSelectedDate='';render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="wpOffset++;wpSelectedDate='';render()">›</button><button class="btn small" onclick="wpOffset=0;wpSelectedDate='';render()">Deze week</button></div></div></div><div class="panel-head"><div><h3>Trainingsweek · ${team}</h3><p>Thema, modaliteiten en gym per dag</p></div><div style="display:flex;gap:8px;align-items:center"><button class="btn small" onclick="copyU18WeekToU21()">Kopieer U18 → U21 (deze week)</button><span class="pill">Klik op een dag om te bewerken</span></div></div><div class="week-grid weekplanning-grid">${cards}</div></section>
+ <section class="panel"><div class="weekplanning-controls"><div class="field"><label>Team</label><select onchange="dashboardTeam=this.value;wpSelectedDate='';render()"><option ${team==="U16"?"selected":""}>U16</option><option ${team==="U18"?"selected":""}>U18</option><option ${team==="U21"?"selected":""}>U21</option></select></div><div class="field"><label>Wedstrijd 1</label><input type="date" value="${dateKey(matchDate)}" onchange="matchDate=new Date(this.value+'T12:00:00');render()"></div><div class="field"><label>Wedstrijd 2 (optioneel)</label><input type="date" value="${matchDate2?dateKey(matchDate2):''}" onchange="matchDate2=this.value?new Date(this.value+'T12:00:00'):null;render()" ${noMatch?'disabled':''}></div><div class="field"><label>Wedstrijdplanning</label><label style="display:flex;align-items:center;gap:7px;font-weight:600"><input type="checkbox" ${noMatch?'checked':''} onchange="noMatch=this.checked;render()"> Geen wedstrijd deze week</label></div><div class="field"><label>Week</label><div class="week-nav"><button class="btn small" onclick="wpOffset--;wpSelectedDate='';render()">‹</button><strong>${fmt(base)} – ${fmt(end)}</strong><button class="btn small" onclick="wpOffset++;wpSelectedDate='';render()">›</button><button class="btn small" onclick="wpOffset=0;wpSelectedDate='';render()">Deze week</button></div></div></div><div class="panel-head"><div><h3>Trainingsweek · ${team}</h3><p>Thema, modaliteiten en gym per dag</p></div><span class="pill">Klik op een dag om te bewerken</span></div><div class="week-grid weekplanning-grid">${cards}</div></section>
  <section class="panel wp-detail"><div class="panel-head"><div><h3>${selected.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"})} · ${dayCode(selected)}</h3><p>Vul de inhoud van deze trainingsdag aan.</p></div></div>
  <div class="wp-detail-grid"><div class="field"><label>Dagstatus / aanwezigheid</label><select id="wpAttendance"><option value="auto" ${p.attendance==="auto"?"selected":""}>Automatisch (geen planning = vrij)</option><option value="club" ${p.attendance==="club"?"selected":""}>Training op de club</option><option value="home" ${p.attendance==="home"?"selected":""}>Thuisprogramma</option><option value="free" ${p.attendance==="free"?"selected":""}>Vrije dag</option></select></div><div class="field full"><label>Trainingsthema</label><input id="wpTheme" value="${escapeHtml(p.theme)}" placeholder="Bijv. Opstarttraining / Loadtraining"></div><div class="field full"><label>Trainingsmodaliteiten</label><textarea id="wpModalities" placeholder="Bijv. MSG 7v7/8v8 · 4 x 5'30” · R. 2’">${escapeHtml(p.modalities)}</textarea></div><div class="field full"><label>Speeddrills / extra veldinhoud</label><textarea id="wpSpeed" placeholder="Bijv. 1 x (3 x 1,0 x B2B) · r. 60”">${escapeHtml(p.speed)}</textarea></div><div class="field"><label>Totale trainingsduur (min)</label><input id="wpTotal" type="number" value="${escapeHtml(p.totalDuration)}" placeholder="90"></div><div class="field"><label>Locatie</label><input id="wpLocation" value="${escapeHtml(p.location)}" placeholder="Veld 2"></div><div class="field full gym-field"><div style="font-weight:800;color:#315d89;margin-bottom:10px">GYM · aparte registratie</div><div class="wp-detail-grid"><div class="field"><label>Gym-inhoud / focus</label><input id="wpGymType" value="${escapeHtml(p.gymType)}" placeholder="Lower body / Upper body"></div><div class="field"><label>Timing</label><input id="wpGymTiming" value="${escapeHtml(p.gymTiming)}" placeholder="Voor / na veldtraining"></div><div class="field"><label>Duur (min)</label><input id="wpGymDuration" type="number" value="${escapeHtml(p.gymDuration)}" placeholder="30"></div><div class="field"><label>Locatie</label><input id="wpGymLocation" value="${escapeHtml(p.gymLocation)}" placeholder="Gym"></div></div></div></div><div class="wp-actions"><button class="btn" onclick="clearWpDay()">Dag leegmaken</button><button class="btn primary" onclick="saveWpDay()">Planning opslaan</button></div></section><div class="notice">De planning wordt bewaard in deze browser. Ze is voorlopig niet gedeeld tussen verschillende apparaten of browsers.</div>`;
 }
