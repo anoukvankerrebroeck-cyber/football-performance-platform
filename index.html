@@ -115,6 +115,33 @@ let matchOpponent="Tegenstander";
 let matchVenue="Thuis";
 let matchKickoff="14:30";
 let wpOffset=0,wpSelectedDate="";
+
+// Planninginstellingen bewaren en terugladen na een refresh.
+const planningSettingsKey="fpp_planning_settings_v1";
+try{
+ const savedSettings=JSON.parse(localStorage.getItem(planningSettingsKey)||"null");
+ if(savedSettings){
+  if(savedSettings.matchDate)matchDate=new Date(savedSettings.matchDate+"T12:00:00");
+  if(savedSettings.matchDate2)matchDate2=new Date(savedSettings.matchDate2+"T12:00:00");
+  noMatch=!!savedSettings.noMatch;
+  if(savedSettings.dayThemes&&typeof savedSettings.dayThemes==="object")dayThemes={...dayThemes,...savedSettings.dayThemes};
+  if(savedSettings.matchOpponent)matchOpponent=savedSettings.matchOpponent;
+  if(savedSettings.matchVenue)matchVenue=savedSettings.matchVenue;
+  if(savedSettings.matchKickoff)matchKickoff=savedSettings.matchKickoff;
+  if(savedSettings.dashboardTeam)dashboardTeam=savedSettings.dashboardTeam;
+  if(Number.isInteger(savedSettings.weekOffset))weekOffset=savedSettings.weekOffset;
+  if(Number.isInteger(savedSettings.wpOffset))wpOffset=savedSettings.wpOffset;
+ }
+}catch(e){console.warn("Planninginstellingen konden niet worden geladen.",e)}
+function savePlanningSettings(){
+ try{
+  localStorage.setItem(planningSettingsKey,JSON.stringify({
+   matchDate:matchDate?dateKey(matchDate):null,
+   matchDate2:matchDate2?dateKey(matchDate2):null,
+   noMatch,dayThemes,matchOpponent,matchVenue,matchKickoff,dashboardTeam,weekOffset,wpOffset
+  }));
+ }catch(e){console.warn("Planninginstellingen konden niet worden opgeslagen.",e)}
+}
 let weekPlans={};try{weekPlans=JSON.parse(localStorage.getItem("fpp_weekplans_v1")||"{}")}catch(e){weekPlans={}}
 function planKey(team,date){return team+"_"+date}
 function getDayPlan(team,date){
@@ -238,6 +265,7 @@ function profile(name){let p=players.find(x=>x.name===name);current="profile";$(
 function go(page){current=page;query="";document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("#crumb").textContent=pages[page]||"Spelersprofiel";render()} window.go=go;
 function render(){
  if(current==="profile")return;
+ savePlanningSettings();
  try{
   const view=current==="dashboard"?dashboard():current==="teams"?teams():current==="weekplanning"?weekplanning():generic(current);
   $("#content").innerHTML=view;
